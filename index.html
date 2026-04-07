@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de IA — JusPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#111; --ink2:#333; --mid:#777; --lite:#AAA;
+  --rule:#E8E8E8; --surf:#F6F6F4; --w:#FFF;
+  --gold:#B8963E; --gold-s:#FBF7EE; --gold-d:#8A6E2A;
+  --eco:#1D9E75; --pad:#3A7BD5; --pre:#7877C6; --rea:#B8963E;
+  --ok:#1A6B4A; --ok-bg:#EDFAF4;
+  --wn:#8A6E2A; --wn-bg:#FEF9EE;
+  --er:#A32D2D; --er-bg:#FEF0F0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--surf);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+/* NAV */
+nav{background:var(--ink);height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(1rem,5vw,3rem);position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(184,150,62,.3)}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400;color:#fff;letter-spacing:.22em}
+.nav-tag{font-size:.6rem;font-weight:700;letter-spacing:.1em;color:var(--gold);text-transform:uppercase;border:1px solid rgba(184,150,62,.4);padding:3px 10px;border-radius:20px}
+
+/* WRAP */
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(1.5rem,4vw,2.5rem) clamp(1rem,4vw,2rem)}
+
+/* INTRO */
+.intro{margin-bottom:2rem}
+.intro h1{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,3vw,2.1rem);font-weight:300;margin-bottom:.3rem;letter-spacing:.01em}
+.intro p{font-size:.85rem;color:var(--mid);max-width:580px}
+
+/* SECTION LABELS */
+.sec{margin-bottom:2rem}
+.sec-head{display:flex;align-items:center;gap:10px;margin-bottom:.875rem}
+.sec-num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-title{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.sec-line{flex:1;height:1px;background:var(--rule)}
+
+/* ═══ STEP 1: PLANS ═══ */
+.plan-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.pc{background:var(--w);border:1.5px solid var(--rule);border-radius:10px;padding:.75rem .5rem;text-align:center;cursor:pointer;transition:all .15s}
+.pc:hover{border-color:var(--ink)}
+.pc.sel{border-color:var(--ink);background:var(--ink)}
+.pc.ent{border-color:rgba(184,150,62,.4)}
+.pc.ent.sel{background:var(--gold);border-color:var(--gold-d)}
+.pc-name{font-size:.78rem;font-weight:600;color:var(--ink2)}
+.pc.sel .pc-name,.pc.ent.sel .pc-name{color:#fff}
+.pc-price{font-size:.68rem;color:var(--lite);margin-top:2px}
+.pc.sel .pc-price{color:rgba(255,255,255,.5)}
+.pc.ent.sel .pc-price{color:rgba(255,255,255,.7)}
+.pc-badge{font-size:.6rem;font-family:'DM Mono',monospace;background:rgba(0,0,0,.04);border-radius:4px;padding:2px 6px;margin-top:5px;display:inline-block;color:var(--mid)}
+.pc.sel .pc-badge{background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
+.pc.ent.sel .pc-badge{background:rgba(0,0,0,.15);color:rgba(255,255,255,.7)}
+
+/* ═══ STEP 2: USAGE ═══ */
+.profiles-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.profile-btn{font-size:.72rem;padding:4px 12px;border-radius:6px;border:1px solid var(--rule);background:var(--w);cursor:pointer;color:var(--mid);transition:all .12s;font-family:inherit}
+.profile-btn:hover{border-color:var(--ink);color:var(--ink)}
+.profile-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.profile-btn.clear-btn{color:var(--lite)}
+.profile-btn.clear-btn:hover{color:var(--er);border-color:var(--er)}
+
+.usage-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tier-block{background:var(--w);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.tier-head{padding:.6rem .875rem;border-bottom:1px solid var(--rule);background:var(--surf);display:flex;align-items:center;gap:8px}
+.t-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.t-label{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex:1}
+.t-model{font-size:.62rem;font-family:'DM Mono',monospace;color:var(--lite)}
+.t-model.changed{color:var(--gold)}
+
+.feat-list{padding:.25rem .75rem}
+.feat-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:.5rem .125rem;border-bottom:1px solid rgba(0,0,0,.04);transition:background .1s}
+.feat-row:last-child{border-bottom:none}
+.feat-row.has-val{background:rgba(0,0,0,.02)}
+.f-name{font-size:.8rem;font-weight:500;color:var(--ink2)}
+.f-sub{font-size:.62rem;color:var(--lite)}
+.stepper{display:flex;align-items:center;border:1px solid var(--rule);border-radius:7px;overflow:hidden;background:var(--w)}
+.s-btn{width:26px;height:26px;background:none;border:none;cursor:pointer;font-size:1rem;color:var(--mid);display:flex;align-items:center;justify-content:center;transition:background .1s,color .1s;font-family:inherit}
+.s-btn:hover{background:var(--ink);color:#fff}
+.s-val{font-family:'DM Mono',monospace;font-size:.82rem;font-weight:500;min-width:32px;text-align:center;border-left:1px solid var(--rule);border-right:1px solid var(--rule);line-height:26px;color:var(--ink)}
+.f-maxops{font-size:.62rem;font-family:'DM Mono',monospace;text-align:right;min-width:52px}
+.f-maxops .max-num{font-weight:600;color:var(--ink2)}
+.f-maxops .max-lbl{color:var(--lite)}
+.f-maxops.at-limit .max-num{color:var(--er)}
+.f-maxops.inf .max-num{color:var(--gold)}
+
+/* ═══ STEP 3: RESULTS ═══ */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.rb{border-radius:12px;padding:1.25rem;border:1px solid var(--rule)}
+.rb-l{background:var(--w)}
+.rb-d{background:var(--ink);border-color:rgba(184,150,62,.2)}
+.rb-tag{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.875rem}
+.rb-l .rb-tag{color:var(--mid)}
+.rb-d .rb-tag{color:var(--gold)}
+
+/* Usage bar */
+.ubar{margin-bottom:.875rem}
+.ubar-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.ubar-cr{font-family:'DM Mono',monospace;font-size:.8rem;font-weight:600;color:var(--ink)}
+.rb-d .ubar-cr{color:#fff}
+.ubar-pct{font-size:.68rem;color:var(--mid);font-family:'DM Mono',monospace}
+.rb-d .ubar-pct{color:rgba(255,255,255,.4)}
+.ubar-track{height:5px;border-radius:3px;background:rgba(0,0,0,.07);overflow:hidden}
+.rb-d .ubar-track{background:rgba(255,255,255,.1)}
+.ubar-fill{height:100%;border-radius:3px;transition:width .35s ease}
+.ubar-sub{font-size:.65rem;color:var(--lite);margin-top:3px}
+.rb-d .ubar-sub{color:rgba(255,255,255,.3)}
+
+/* Stat rows */
+.sr{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-top:1px solid rgba(0,0,0,.05)}
+.rb-d .sr{border-top-color:rgba(255,255,255,.06)}
+.sl{font-size:.78rem;color:var(--mid)}
+.rb-d .sl{color:rgba(255,255,255,.4)}
+.sv{font-family:'DM Mono',monospace;font-size:.88rem;font-weight:500;color:var(--ink)}
+.rb-d .sv{color:#fff}
+.sv.ok{color:var(--ok)!important} .sv.wn{color:var(--wn)!important} .sv.er{color:var(--er)!important} .sv.gl{color:var(--gold)!important}
+.over-note{margin-top:8px;font-size:.72rem;color:var(--er);background:var(--er-bg);padding:5px 8px;border-radius:6px;display:none}
+
+/* Saving strip */
+.saving{border-radius:0 10px 10px 0;border-left:3px solid;padding:.875rem 1rem;font-size:.82rem;line-height:1.6;display:none}
+.saving.show{display:block}
+.saving.ok{background:var(--ok-bg);color:var(--ok);border-left-color:var(--eco)}
+.saving.wn{background:var(--wn-bg);color:var(--wn);border-left-color:var(--gold)}
+.saving.neu{background:#F5F5F3;color:var(--mid);border-left-color:var(--rule)}
+
+/* ═══ STEP 4: CAP TABLE ═══ */
+.cap-card{background:var(--w);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.cap-head{display:grid;grid-template-columns:2fr .9fr .9fr .9fr .9fr;background:var(--ink);padding:.55rem 1rem;gap:8px;border-bottom:1px solid rgba(184,150,62,.4)}
+.cap-th{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.35)}
+.cap-th.right{text-align:right}
+.cap-row{display:grid;grid-template-columns:2fr .9fr .9fr .9fr .9fr;padding:.65rem 1rem;gap:8px;align-items:center;border-top:1px solid var(--rule);transition:background .1s}
+.cap-row:hover{background:#FAFAF8}
+.cap-row.hl{background:#F7F7F4}
+.cap-feat{font-size:.8rem;font-weight:500;color:var(--ink2);display:flex;align-items:flex-start;gap:7px}
+.cap-feat-sub{font-size:.63rem;color:var(--lite);margin-top:1px}
+.ch-pill{font-size:.57rem;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(184,150,62,.12);color:var(--gold);white-space:nowrap;flex-shrink:0;margin-top:3px}
+.cap-cell{text-align:right}
+.cap-big{font-size:.82rem;font-weight:600;font-family:'DM Mono',monospace;color:var(--ink)}
+.cap-big.used{color:var(--ink2)} .cap-big.zero{color:var(--rule)} .cap-big.inf{color:var(--gold)}
+.cap-small{font-size:.62rem;color:var(--lite);font-family:'DM Mono',monospace;margin-top:1px}
+.cap-small.save{color:var(--eco)} .cap-small.more{color:var(--er)}
+.delta{font-size:.6rem;font-weight:700}
+.d-dn{color:var(--eco)} .d-up{color:var(--er)} .d-eq{color:var(--lite)}
+
+/* FOOTER */
+footer{margin-top:3rem;border-top:1px solid var(--rule);background:var(--w);padding:1.25rem clamp(1rem,5vw,3rem);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.f-logo{font-family:'Cormorant Garamond',serif;font-size:.95rem;letter-spacing:.18em;color:var(--ink)}
+.f-note{font-size:.68rem;color:var(--lite)}
+
+/* RESPONSIVE */
+@media(max-width:780px){
+  .plan-row{grid-template-columns:repeat(3,1fr)}
+  .usage-grid{grid-template-columns:1fr}
+  .res-grid{grid-template-columns:1fr}
+  .cap-head,.cap-row{grid-template-columns:1.5fr .8fr .8fr .8fr .8fr}
+}
+@media(max-width:500px){
+  .plan-row{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">JUSPILOT</div>
+  <div class="nav-tag">Simulador Interno</div>
+</nav>
+
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Simulador de Configuração de IA</h1>
+    <p>Selecione o plano, ajuste o uso mensal de cada funcionalidade e compare a configuração atual com a sugerida — créditos, custo de API e margem atualizam em tempo real.</p>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-num">1</div>
+      <div class="sec-title">Plano do cliente</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="plan-row" id="plan-row"></div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-num">2</div>
+      <div class="sec-title">Volume de uso mensal</div>
+      <div class="sec-line"></div>
+      <div class="profiles-row" id="profiles-row" style="margin-bottom:0;flex-shrink:0"></div>
+    </div>
+    <div class="usage-grid" id="usage-grid"></div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-num">3</div>
+      <div class="sec-title">Resultado da simulação</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="res-grid">
+      <div class="rb rb-l">
+        <div class="rb-tag">Configuração atual</div>
+        <div class="ubar">
+          <div class="ubar-top">
+            <span class="ubar-cr" id="ua-cr-big">0 créditos</span>
+            <span class="ubar-pct" id="ua-pct">0%</span>
+          </div>
+          <div class="ubar-track"><div class="ubar-fill" id="ua-bar" style="width:0;background:#CCC"></div></div>
+          <div class="ubar-sub" id="ua-sub">de 500 créditos disponíveis</div>
+        </div>
+        <div class="sr"><span class="sl">Operações/mês</span><span class="sv" id="ua-ops">0</span></div>
+        <div class="sr"><span class="sl">Custo de API estimado</span><span class="sv" id="ua-cost">R$ 0,00</span></div>
+        <div class="sr" id="ua-mg-row" style="display:none"><span class="sl">Margem bruta estimada</span><span class="sv" id="ua-mg">—</span></div>
+        <div class="over-note" id="ua-over"></div>
+      </div>
+      <div class="rb rb-d">
+        <div class="rb-tag">Configuração sugerida</div>
+        <div class="ubar">
+          <div class="ubar-top">
+            <span class="ubar-cr" id="us-cr-big">0 créditos</span>
+            <span class="ubar-pct" id="us-pct">0%</span>
+          </div>
+          <div class="ubar-track"><div class="ubar-fill" id="us-bar" style="width:0;background:#555"></div></div>
+          <div class="ubar-sub" id="us-sub">de 500 créditos disponíveis</div>
+        </div>
+        <div class="sr"><span class="sl">Operações/mês</span><span class="sv" id="us-ops">0</span></div>
+        <div class="sr"><span class="sl">Custo de API estimado</span><span class="sv gl" id="us-cost">R$ 0,00</span></div>
+        <div class="sr" id="us-mg-row" style="display:none"><span class="sl">Margem bruta estimada</span><span class="sv" id="us-mg">—</span></div>
+        <div class="over-note" id="us-over"></div>
+      </div>
+    </div>
+    <div class="saving" id="saving"></div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="sec">
+    <div class="sec-head">
+      <div class="sec-num">4</div>
+      <div class="sec-title">Capacidade por funcionalidade</div>
+      <div class="sec-line"></div>
+    </div>
+    <div class="cap-card">
+      <div class="cap-head">
+        <span class="cap-th">Funcionalidade</span>
+        <span class="cap-th right">Uso</span>
+        <span class="cap-th right">Máx. no plano</span>
+        <span class="cap-th right">Custo atual</span>
+        <span class="cap-th right">Custo sugerido</span>
+      </div>
+      <div id="cap-body"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="f-logo">JUSPILOT</div>
+  <div class="f-note">Simulador interno &middot; Confidencial &middot; Uso exclusivo dos sócios &middot; Powered by Octolab</div>
+</footer>
+
+<script>
+var PLANS = [
+  {id:'free', name:'Essencial',    price:0,    credits:150,   unlim:false, ent:false},
+  {id:'solo', name:'Solo',         price:97,   credits:500,   unlim:false, ent:false},
+  {id:'prof', name:'Profissional', price:247,  credits:1500,  unlim:false, ent:false},
+  {id:'esc',  name:'Escritório',   price:497,  credits:5000,  unlim:false, ent:false},
+  {id:'bus',  name:'Business',     price:2800, credits:99999, unlim:true,  ent:true},
+  {id:'ent',  name:'Enterprise',   price:5000, credits:99999, unlim:true,  ent:true}
+];
+
+var TIERS = [
+  {id:'eco', label:'Econômico', color:'#1D9E75', weight:1,
+   mA:'Gemini Flash Lite', mS:'Gemini Flash Lite', cA:0.00015, cS:0.00015, changed:false},
+  {id:'pad', label:'Padrão',    color:'#3A7BD5', weight:2,
+   mA:'Claude Sonnet 4.6', mS:'Claude Haiku 4.5',  cA:0.030,   cS:0.010,   changed:true},
+  {id:'pre', label:'Premium',   color:'#7877C6', weight:5,
+   mA:'Claude Sonnet 4.6', mS:'Claude Sonnet 4.6', cA:0.030,   cS:0.030,   changed:false},
+  {id:'rea', label:'Reasoning', color:'#B8963E', weight:10,
+   mA:'Gemini Pro Latest',  mS:'Sonnet + thinking', cA:0.015,   cS:0.040,   changed:true}
+];
+
+var GROUPS = [
+  {tid:'eco', feats:[
+    {id:'ps',   name:'Perguntas sugeridas',    sub:'Contexto de caso via IA',          tokens:500,  max:200},
+    {id:'gc',   name:'Geração de casos (CRM)', sub:'Criação via linguagem natural',    tokens:1000, max:100},
+    {id:'ic',   name:'Insights de clientes',   sub:'Engajamento e risco',              tokens:1500, max:80},
+    {id:'ocr',  name:'OCR de PDFs',            sub:'Extração de texto via visão',      tokens:5000, max:100}
+  ]},
+  {tid:'pad', feats:[
+    {id:'gw',   name:'Geração de workflows',   sub:'No-code a partir de descrição',   tokens:1500, max:30},
+    {id:'ac',   name:'Alertas de casos',       sub:'Alertas automáticos de prazo',    tokens:2000, max:300},
+    {id:'eds',  name:'Extração de documentos', sub:'Campos estruturados via IA',      tokens:3000, max:150}
+  ]},
+  {tid:'pre', feats:[
+    {id:'cal',  name:'Chat Agente Jurídico',   sub:'Assistente com tools e RAG',      tokens:4096, max:200},
+    {id:'gmin', name:'Geração de minutas',     sub:'Peças processuais completas',     tokens:4000, max:100},
+    {id:'gcon', name:'Geração de contratos',   sub:'Minutas contratuais completas',   tokens:4000, max:50},
+    {id:'ins',  name:'Insights de casos',      sub:'Análise com RAG e jurisprudência',tokens:3000, max:200}
+  ]},
+  {tid:'rea', feats:[
+    {id:'ap',   name:'Análise profunda',       sub:'Raciocínio jurídico multi-step',  tokens:8000, max:50}
+  ]}
+];
+
+// Perfis de exemplo
+var PROFILES = [
+  {id:'solo_cont', label:'Solo contencioso',
+   qty:{ps:40,gc:15,ic:0,ocr:20,gw:2,ac:50,eds:20,cal:60,gmin:25,gcon:5,ins:40,ap:5}},
+  {id:'solo_cons', label:'Solo consultivo',
+   qty:{ps:30,gc:8,ic:5,ocr:15,gw:4,ac:15,eds:30,cal:50,gmin:10,gcon:20,ins:30,ap:3}},
+  {id:'esc_5', label:'Escritório 5 advogados',
+   qty:{ps:150,gc:35,ic:12,ocr:60,gw:8,ac:120,eds:60,cal:180,gmin:80,gcon:20,ins:120,ap:12}}
+];
+
+var ALL_FEATS = [];
+GROUPS.forEach(function(g){
+  g.feats.forEach(function(f){
+    ALL_FEATS.push({id:f.id,name:f.name,sub:f.sub,tokens:f.tokens,max:f.max,tid:g.tid});
+  });
+});
+var TM = {};
+TIERS.forEach(function(t){ TM[t.id]=t; });
+
+var plan = PLANS[1];
+var qty  = {};
+ALL_FEATS.forEach(function(f){ qty[f.id]=0; });
+
+function fmtR(n){ return 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtN(n){ return Math.round(n).toLocaleString('pt-BR'); }
+function g(id){ return document.getElementById(id); }
+
+/* ── PLANS ── */
+function buildPlans(){
+  var row = g('plan-row'); row.innerHTML='';
+  PLANS.forEach(function(p){
+    var d=document.createElement('div');
+    d.className='pc'+(p.ent?' ent':'')+(p.id===plan.id?(p.ent?' sel':' sel'):'');
+    // fix: ent selected class
+    if(p.id===plan.id){ d.classList.add(p.ent?'sel':'sel'); }
+    d.innerHTML=
+      '<div class="pc-name">'+p.name+'</div>'+
+      '<div class="pc-price">'+(p.price===0?'Grátis':'R$ '+p.price+'/mês')+'</div>'+
+      '<div class="pc-badge">'+(p.unlim?'&#8734; créditos':fmtN(p.credits)+' cr')+'</div>';
+    d.addEventListener('click',function(){
+      plan=p; buildPlans(); render();
+    });
+    row.appendChild(d);
+  });
+}
+
+/* ── USAGE GRID ── */
+function buildUsage(){
+  var grid = g('usage-grid'); grid.innerHTML='';
+  GROUPS.forEach(function(grp){
+    var tier=TM[grp.tid];
+    var block=document.createElement('div'); block.className='tier-block';
+
+    // Head
+    var h=document.createElement('div'); h.className='tier-head';
+    h.innerHTML=
+      '<div class="t-dot" style="background:'+tier.color+'"></div>'+
+      '<div class="t-label" style="color:'+tier.color+'">'+tier.label+'</div>'+
+      '<div class="t-model'+(tier.changed?' changed':'')+'">'+
+        (tier.changed ? tier.mA+' &rarr; '+tier.mS : tier.mA)+
+      '</div>';
+    block.appendChild(h);
+
+    // Feats
+    var fl=document.createElement('div'); fl.className='feat-list';
+    grp.feats.forEach(function(f){
+      var row=document.createElement('div');
+      row.className='feat-row'; row.id='fr_'+f.id;
+
+      // Info
+      var info=document.createElement('div');
+      info.innerHTML='<div class="f-name">'+f.name+'</div><div class="f-sub">'+f.sub+'</div>';
+
+      // Stepper
+      var st=document.createElement('div'); st.className='stepper';
+      var bm=document.createElement('button'); bm.className='s-btn'; bm.textContent='−';
+      var sv=document.createElement('div'); sv.className='s-val'; sv.id='sv_'+f.id; sv.textContent='0';
+      var bp=document.createElement('button'); bp.className='s-btn'; bp.textContent='+';
+      bm.addEventListener('click',function(){ chg(f.id,-1); });
+      bp.addEventListener('click',function(){ chg(f.id, 1); });
+      st.appendChild(bm); st.appendChild(sv); st.appendChild(bp);
+
+      // Max ops display
+      var mx=document.createElement('div'); mx.className='f-maxops'; mx.id='mx_'+f.id;
+
+      row.appendChild(info); row.appendChild(st); row.appendChild(mx);
+      fl.appendChild(row);
+    });
+    block.appendChild(fl);
+    grid.appendChild(block);
+  });
+  updateMaxOps(); // populate max ops immediately
+}
+
+/* ── UPDATE MAX OPS COLUMN (changes with plan) ── */
+function updateMaxOps(){
+  ALL_FEATS.forEach(function(f){
+    var el=g('mx_'+f.id); if(!el) return;
+    var tier=TM[f.tid];
+    var q=qty[f.id]||0;
+    if(plan.unlim){
+      el.className='f-maxops inf';
+      el.innerHTML='<span class="max-num">&#8734;</span><span class="max-lbl"> ilimitado</span>';
+    } else {
+      var maxO=Math.floor(plan.credits/tier.weight);
+      var atLimit = q>=maxO;
+      el.className='f-maxops'+(atLimit?' at-limit':'');
+      el.innerHTML='<span class="max-num">'+fmtN(maxO)+'</span><span class="max-lbl"> máx</span>';
+    }
+  });
+}
+
+/* ── PROFILES ── */
+function buildProfiles(){
+  var row=g('profiles-row'); row.innerHTML='';
+  var lbl=document.createElement('span');
+  lbl.style.cssText='font-size:.65rem;color:var(--lite);margin-right:4px;white-space:nowrap';
+  lbl.textContent='Perfis de exemplo:';
+  row.appendChild(lbl);
+
+  PROFILES.forEach(function(pr){
+    var btn=document.createElement('button');
+    btn.className='profile-btn'; btn.textContent=pr.label;
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.profile-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      ALL_FEATS.forEach(function(f){ qty[f.id]=pr.qty[f.id]||0; });
+      // update display
+      ALL_FEATS.forEach(function(f){
+        var sv=g('sv_'+f.id); if(sv) sv.textContent=qty[f.id];
+        var fr=g('fr_'+f.id); if(fr) fr.className='feat-row'+(qty[f.id]>0?' has-val':'');
+      });
+      render();
+    });
+    row.appendChild(btn);
+  });
+
+  var clr=document.createElement('button');
+  clr.className='profile-btn clear-btn'; clr.textContent='Limpar';
+  clr.addEventListener('click',function(){
+    document.querySelectorAll('.profile-btn').forEach(function(b){ b.classList.remove('active'); });
+    ALL_FEATS.forEach(function(f){ qty[f.id]=0; });
+    ALL_FEATS.forEach(function(f){
+      var sv=g('sv_'+f.id); if(sv) sv.textContent='0';
+      var fr=g('fr_'+f.id); if(fr) fr.className='feat-row';
+    });
+    render();
+  });
+  row.appendChild(clr);
+}
+
+function chg(id, delta){
+  var f=ALL_FEATS.find(function(x){ return x.id===id; });
+  qty[id]=Math.max(0,Math.min(f.max,(qty[id]||0)+delta));
+  document.querySelectorAll('.profile-btn').forEach(function(b){ b.classList.remove('active'); });
+  var sv=g('sv_'+id); if(sv) sv.textContent=qty[id];
+  var fr=g('fr_'+id); if(fr) fr.className='feat-row'+(qty[id]>0?' has-val':'');
+  render();
+}
+
+/* ── CALC ── */
+function calc(mode){
+  var cr=0,cost=0,ops=0;
+  ALL_FEATS.forEach(function(f){
+    var q=qty[f.id]||0; if(!q) return;
+    var t=TM[f.tid];
+    cr+=q*t.weight; ops+=q;
+    cost+=q*(f.tokens/1000)*(mode==='a'?t.cA:t.cS);
+  });
+  return {cr:cr,cost:cost,ops:ops};
+}
+
+/* ── RENDER ── */
+function render(){
+  updateMaxOps();
+  var A=calc('a'), S=calc('s');
+  var unlim=plan.unlim, pCr=plan.credits, pPx=plan.price;
+
+  [{m:'a',R:A,p:'ua'},{m:'s',R:S,p:'us'}].forEach(function(c){
+    var R=c.R, p=c.p;
+    var over=!unlim&&R.cr>pCr;
+    var pct=unlim?Math.min(100,R.ops/100*100):(pCr>0?Math.min(100,R.cr/pCr*100):0);
+    var barC=over?'#C0392B':pct>80?'#D4890A':c.m==='a'?'#999':'#B8963E';
+
+    // Credit big label
+    g(p+'-cr-big').textContent = unlim ? (fmtN(R.ops)+' operações') : (fmtN(R.cr)+' créditos usados');
+    g(p+'-pct').textContent = unlim ? '∞' : Math.round(pct)+'%';
+    g(p+'-bar').style.width=Math.min(100,pct)+'%';
+    g(p+'-bar').style.background=barC;
+    g(p+'-sub').textContent = unlim
+      ? 'créditos ilimitados neste plano'
+      : 'de '+fmtN(pCr)+' créditos disponíveis no plano '+plan.name;
+
+    g(p+'-ops').textContent=fmtN(R.ops);
+    g(p+'-cost').textContent=fmtR(R.cost);
+
+    if(pPx>0){
+      var mg=Math.round((pPx-R.cost)/pPx*100);
+      var mv=g(p+'-mg'); mv.textContent=mg+'%';
+      mv.className='sv '+(mg>70?'ok':mg>40?'wn':'er');
+      g(p+'-mg-row').style.display='';
+    } else { g(p+'-mg-row').style.display='none'; }
+
+    var ov=g(p+'-over');
+    if(over){ ov.textContent='Excede em '+fmtN(R.cr-pCr)+' créditos.'; ov.style.display='block'; }
+    else ov.style.display='none';
+  });
+
+  // Saving strip
+  var sv=g('saving'), saving=A.cost-S.cost;
+  if(A.ops===0){
+    sv.className='saving'; sv.innerHTML='';
+  } else if(saving>0.005){
+    var p2=Math.round(saving/A.cost*100);
+    sv.className='saving ok show';
+    sv.innerHTML='<strong>Economia com a config. sugerida:</strong> '+fmtR(saving)+'/mês ('+p2+'% menos em custo de API). Em 100 clientes com este perfil: '+fmtR(saving*100)+'/mês economizados.';
+  } else if(S.cost>A.cost+0.005){
+    sv.className='saving wn show';
+    sv.innerHTML='<strong>Atenção:</strong> Config. sugerida tem custo '+fmtR(S.cost-A.cost)+' a mais neste perfil — ocorre quando Análise Profunda domina o uso (Sonnet+thinking > Gemini Pro). A qualidade jurídica justifica para este caso.';
+  } else {
+    sv.className='saving neu show';
+    sv.innerHTML='Para este mix de features, ambas as configurações têm custo de API equivalente.';
+  }
+
+  // Cap body
+  var cb=g('cap-body'); cb.innerHTML='';
+  GROUPS.forEach(function(grp){
+    var t=TM[grp.tid];
+    grp.feats.forEach(function(f){
+      var q=qty[f.id]||0;
+      var maxO=unlim?null:Math.floor(pCr/t.weight);
+      var cA=(f.tokens/1000)*t.cA, cS=(f.tokens/1000)*t.cS;
+      var ch=cS<cA?'cheaper':cS>cA?'pricier':'same';
+      var dSym=ch==='cheaper'?'↓':ch==='pricier'?'↑':'=';
+      var dCls=ch==='cheaper'?'d-dn':ch==='pricier'?'d-up':'d-eq';
+
+      var row=document.createElement('div');
+      row.className='cap-row'+(q>0?' hl':'');
+
+      // feat
+      var fc=document.createElement('div');
+      fc.innerHTML=
+        '<div class="cap-feat">'+
+          '<div style="width:6px;height:6px;border-radius:50%;background:'+t.color+';flex-shrink:0;margin-top:4px"></div>'+
+          '<div>'+
+            '<div>'+f.name+(t.changed?'&nbsp;<span class="ch-pill">MUDOU</span>':'')+'</div>'+
+            '<div class="cap-feat-sub">'+f.sub+'&nbsp;&middot;&nbsp;'+t.weight+'cr/op</div>'+
+          '</div>'+
+        '</div>';
+
+      // uso
+      var uc=document.createElement('div'); uc.className='cap-cell';
+      uc.innerHTML='<div class="cap-big '+(q===0?'zero':'used')+'">'+(q===0?'—':q+'×')+'</div>';
+
+      // max
+      var mc=document.createElement('div'); mc.className='cap-cell';
+      mc.innerHTML=
+        '<div class="cap-big'+(unlim?' inf':'')+'">'+( unlim?'∞':fmtN(maxO)+'×')+'</div>'+
+        '<div class="cap-small">'+(unlim?'sem limite':'por mês')+'</div>';
+
+      // cost atual
+      var ca=document.createElement('div'); ca.className='cap-cell';
+      ca.innerHTML='<div class="cap-big" style="font-size:.76rem">'+fmtR(cA)+'</div>'+
+        '<div class="cap-small">por operação</div>';
+
+      // cost sug
+      var cs=document.createElement('div'); cs.className='cap-cell';
+      cs.innerHTML=
+        '<div class="cap-big" style="font-size:.76rem">'+fmtR(cS)+
+          (t.changed?'&nbsp;<span class="delta '+dCls+'">'+dSym+'</span>':'')+'</div>'+
+        '<div class="cap-small '+(t.changed?ch:'')+'">'+
+          (t.changed?(ch==='cheaper'?'mais barato':ch==='pricier'?'mais caro':'igual'):'sem alteração')+'</div>';
+
+      row.appendChild(fc); row.appendChild(uc); row.appendChild(mc);
+      row.appendChild(ca); row.appendChild(cs);
+      cb.appendChild(row);
+    });
+  });
+}
+
+/* ── BOOT ── */
+buildPlans();
+buildProfiles();
+buildUsage();
+render();
+</script>
+</body>
+</html>
